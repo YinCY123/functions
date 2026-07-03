@@ -126,7 +126,7 @@ plotDimred <- function(sces,
                 # geom_point(aes(color = !!sym(group_by)), size = point_size) +
                 geom_arrow(data = arrow_df, aes(x = x, y = y, group = group), linewidth = arrow_width) +
                 geom_text(data = arrow_txt, aes(x, y, label = label, angle = angle), size = label_size) +
-                geom_text(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
+                # geom_text(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
                 scale_color_manual(name = color_title, values = colors, na.value = "grey90") +
                 guides(color = guide_legend(override.aes = list(size = 3), ncol = legend_ncol)) +
                 coord_fixed() +
@@ -144,7 +144,7 @@ plotDimred <- function(sces,
             }
 
             if(!is.null(text_by)){
-                cell_loc <- df %>% dplyr::group_by(!!sym(text_by)) %>% dplyr::summarise(x = median(UMAP.1), y = median(UMAP.2))
+                cell_loc <- df %>% dplyr::group_by(!!sym(text_by)) %>% dplyr::summarise(x = median(TSNE.1), y = median(TSNE.2))
 
                 p <- p +
                     geom_text_repel(data = cell_loc, aes(x, y, label = !!sym(text_by)), size = text_size)
