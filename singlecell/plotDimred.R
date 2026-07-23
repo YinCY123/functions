@@ -2,7 +2,6 @@ plotDimred <- function(sces,
     dimred = "UMAP", 
     features = NULL,
     group_by = "celltype",
-    arrow_length = 3,
     arrow_width = 0.5,
     text_by = "celltype",
     text_size = 2.5, 
@@ -57,6 +56,7 @@ plotDimred <- function(sces,
             # create arrow needs data
             rg1 <- range(df$UMAP.1) %>% diff
             rg2 <- range(df$UMAP.2) %>% diff
+            arrow_length = rg1/15
             arrow_df <- data.frame(
                 x = c(seq(min(df$UMAP.1), min(df$UMAP.1) + arrow_length, length.out = 100), 
                     rep(min(df$UMAP.1), 100)), 
@@ -106,6 +106,7 @@ plotDimred <- function(sces,
             # create arrow needs data
             rg1 <- range(df$TSNE.1) %>% diff
             rg2 <- range(df$TSNE.2) %>% diff
+            arrow_length <- rg1/15
             arrow_df <- data.frame(
                 x = c(seq(min(df$TSNE.1), min(df$TSNE.1) + arrow_length, length.out = 100), 
                     rep(min(df$TSNE.1), 100)), 

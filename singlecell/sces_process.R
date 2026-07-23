@@ -60,7 +60,7 @@ sces_process <- function(sces,
     emp <- emptyDrops(m = counts(sces), lower = lower, BPPARAM = bp_param)
     qc_dir <- ifelse(is.null(qc_dir), getwd(), qc_dir)
     qc_dir <- ifelse(grepl("/$", qc_dir), qc_dir, paste0(qc_dir, "/"))
-    qs_save(emp, paste0(qc_dir, "empty_drops.qs"))
+    qs_save(emp, paste0(qc_dir, "empty_drops.qs2"))
     
     is_cell <- which(emp$FDR < 0.001)
     message("There ", length(is_cell), " cells retained...")
@@ -197,6 +197,7 @@ sces_process <- function(sces,
 
     message("model gene variance...")
     vars <- modelGeneVar(sces, block = colData(sces)[[sample]], BPPARAM = bp_param)
+    qs_save(vars, file = paste0(qc_dir, "model_vars.qs2"))
     hvgs <- getTopHVGs(vars, var.threshold = 0)
     if(length(hvgs) > top_n){
       hvgs <- hvgs[1:top_n]
