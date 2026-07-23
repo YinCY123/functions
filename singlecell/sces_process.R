@@ -199,6 +199,8 @@ sces_process <- function(sces,
     vars <- modelGeneVar(sces, block = colData(sces)[[sample]], BPPARAM = bp_param)
     qs_save(vars, file = paste0(qc_dir, "model_vars.qs2"))
     hvgs <- getTopHVGs(vars, var.threshold = 0)
+    tcrs <- c("TRAC", "TRBC1", "TRBC2", "TRAV", "TRBV", "TRAJ", "TRBJ", "TRDC", "TRGC")
+    hvgs <- setdiff(hvgs, tcrs)
     if(length(hvgs) > top_n){
       hvgs <- hvgs[1:top_n]
     }
