@@ -4,7 +4,8 @@ netAnalysis_signalingRole_scatter <- function (object, signaling = NULL, color.u
         22, 24, 23, 25, 8, 3), label.size = 3, dot.alpha = 0.6, 
     x.measure = "outdeg", y.measure = "indeg", xlabel = "Outgoing interaction strength", 
     ylabel = "Incoming interaction strength", title = NULL, font.size = 10, 
-    font.size.title = 10, do.label = T, show.legend = T, show.axes = T) 
+    font.size.title = 10, do.label = T, show.legend = T, show.axes = T, 
+    return_data = FALSE, ...) 
 {
     if (length(slot(object, slot.name)$centr) == 0) {
         stop("Please run `netAnalysis_computeCentrality` to compute the network centrality scores! ")
@@ -62,7 +63,7 @@ netAnalysis_signalingRole_scatter <- function (object, signaling = NULL, color.u
         legend.key.height = grid::unit(0.15, "in")) + labs(title = title, 
         x = xlabel, y = ylabel) + theme(plot.title = element_text(size = font.size.title, 
         face = "plain")) + theme(axis.line.x = element_line(size = 0.25), 
-        axis.line.y = element_line(size = 0.25))
+        axis.line.y = element_line(size = 0.25), ...)
     gg <- gg + scale_fill_manual(values = ggplot2::alpha(color.use, 
         alpha = dot.alpha), drop = FALSE) + guides(fill = "none")
     gg <- gg + scale_colour_manual(values = color.use, drop = FALSE) + 
@@ -88,5 +89,10 @@ netAnalysis_signalingRole_scatter <- function (object, signaling = NULL, color.u
     if (!show.axes) {
         gg <- gg + theme_void()
     }
-    return(list(df, p = gg))
+    # return(list(df, p = gg))
+    if(return_data){
+        return(df)
+    }else{
+        return(gg)
+    }
 }

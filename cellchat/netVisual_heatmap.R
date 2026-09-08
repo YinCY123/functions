@@ -145,9 +145,13 @@ netVisual_heatmap <- function (object, comparison = c(1, 2), measure = c("count"
     rownames(df.row) <- rownames(mat)
     col_annotation <- HeatmapAnnotation(df = df.col, col = list(group = color.use.col), 
         which = "column", show_legend = FALSE, show_annotation_name = FALSE, 
+        annotation_name_gp = gpar(),
+        gp = gpar(col = NA),
         simple_anno_size = grid::unit(0.2, "cm"))
     row_annotation <- HeatmapAnnotation(df = df.row, col = list(group = color.use.row), 
         which = "row", show_legend = FALSE, show_annotation_name = FALSE, 
+        annotation_name_gp = gpar(),
+        gp = gpar(col = NA),
         simple_anno_size = grid::unit(0.2, "cm"))
     ha1 = rowAnnotation(Strength = anno_barplot(rowSums(abs(mat)), 
         border = FALSE, gp = gpar(fill = color.use.row, col = color.use.row)), 

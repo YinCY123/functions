@@ -8,6 +8,7 @@ netVisual_aggregate <- function (object, signaling, signaling.name = NULL, color
           alpha.image = 0.15, point.size = 1.5, group = NULL, cell.order = NULL, 
           small.gap = 1, big.gap = 10, scale = FALSE, reduce = -1, 
           show.legend = FALSE, legend.pos.x = 20, legend.pos.y = 20, 
+          return_data = FALSE,
           ...) 
 {
   layout <- match.arg(layout)
@@ -133,5 +134,9 @@ netVisual_aggregate <- function (object, signaling, signaling.name = NULL, color
                                                                              " signaling pathway network"), show.legend = show.legend, 
                                         legend.pos.x = legend.pos.x, legend.pos.y = legend.pos.y)
   }
-  return(list(gg, prob))
+  if(return_data){
+    return(prob.sum)
+  }else{
+    return(gg)
+  }
 }

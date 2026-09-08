@@ -19,6 +19,7 @@ FeaturePlot <- function(obj,
   suppressPackageStartupMessages(require(scran))
   suppressPackageStartupMessages(require(ggplot2))
   suppressPackageStartupMessages(require(scattermore))
+  suppressPackageStartupMessages(require(ggrepel))
 
 
   if(is.null(features)){
@@ -57,7 +58,7 @@ FeaturePlot <- function(obj,
       p <- df %>%
         ggplot(aes(UMAP.1, UMAP.2)) +
         geom_scattermore(aes(color = expr), size = point_size) +
-        geom_text(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
+        geom_text_repel(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
         scale_x_continuous(name = "UMAP 1") +
         scale_y_continuous(name = "UMAP 2") +
         scale_color_gradient(name = legend.title, low = low, high = high) +
@@ -66,7 +67,7 @@ FeaturePlot <- function(obj,
       p <- df %>%
         ggplot(aes(TSNE.1, TSNE.2)) +
         geom_scattermore(aes(color = expr), size = point_size) +
-        geom_text(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
+        geom_text_repel(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
         scale_x_continuous(name = "TSNE 1") +
         scale_y_continuous(name = "TSNE 2") +
         scale_color_gradient(name = legend.title , low = low, high = high) +
@@ -77,7 +78,7 @@ FeaturePlot <- function(obj,
       p <- df %>%
         ggplot(aes(UMAP.1, UMAP.2)) +
         geom_scattermore(aes(color = expr), size = point_size) +
-        geom_text(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
+        geom_text_repel(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
         scale_x_continuous(name = "UMAP 1") +
         scale_y_continuous(name = "UMAP 2") +
         scale_color_gradient(name = legend.title, low = low, high = high) +
@@ -87,7 +88,7 @@ FeaturePlot <- function(obj,
       p <- df %>%
         ggplot(aes(TSNE.1, TSNE.2)) +
         geom_scattermore(aes(color = expr), size = point_size) +
-        geom_text(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
+        geom_text_repel(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
         scale_x_continuous(name = "TSNE 1") +
         scale_y_continuous(name = "TSNE 2") +
         scale_color_gradient(name = legend.title, low = low, high = high) +

@@ -44,7 +44,7 @@ kegg_enrich_dot <- function(obj,
             theme(panel.background = element_blank(),
                 panel.border = element_rect(fill = NA, linewidth = 0.6, color = "black"), 
                 panel.grid.major = element_line(linetype = 2, linewidth = 0.1, color = "grey"), 
-                axis.text = element_text(size = 10, face = "bold"), 
+                axis.text = element_text(size = 10), 
                 axis.title = element_text(size = 12, face = "bold")) +
             ggtitle(label = title)
 

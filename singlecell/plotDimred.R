@@ -2,7 +2,6 @@ plotDimred <- function(sces,
     dimred = "UMAP", 
     features = NULL,
     group_by = "celltype",
-    arrow_length = 3,
     arrow_width = 0.5,
     text_by = "celltype",
     text_size = 2.5, 
@@ -57,6 +56,7 @@ plotDimred <- function(sces,
             # create arrow needs data
             rg1 <- range(df$UMAP.1) %>% diff
             rg2 <- range(df$UMAP.2) %>% diff
+            arrow_length = rg1/15
             arrow_df <- data.frame(
                 x = c(seq(min(df$UMAP.1), min(df$UMAP.1) + arrow_length, length.out = 100), 
                     rep(min(df$UMAP.1), 100)), 
@@ -106,6 +106,7 @@ plotDimred <- function(sces,
             # create arrow needs data
             rg1 <- range(df$TSNE.1) %>% diff
             rg2 <- range(df$TSNE.2) %>% diff
+            arrow_length <- rg1/15
             arrow_df <- data.frame(
                 x = c(seq(min(df$TSNE.1), min(df$TSNE.1) + arrow_length, length.out = 100), 
                     rep(min(df$TSNE.1), 100)), 
@@ -126,7 +127,7 @@ plotDimred <- function(sces,
                 # geom_point(aes(color = !!sym(group_by)), size = point_size) +
                 geom_arrow(data = arrow_df, aes(x = x, y = y, group = group), linewidth = arrow_width) +
                 geom_text(data = arrow_txt, aes(x, y, label = label, angle = angle), size = label_size) +
-                geom_text(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
+                # geom_text(data = cell_loc, aes(x, y, label = !!sym(group_by)), size = text_size) +
                 scale_color_manual(name = color_title, values = colors, na.value = "grey90") +
                 guides(color = guide_legend(override.aes = list(size = 3), ncol = legend_ncol)) +
                 coord_fixed() +
@@ -144,7 +145,7 @@ plotDimred <- function(sces,
             }
 
             if(!is.null(text_by)){
-                cell_loc <- df %>% dplyr::group_by(!!sym(text_by)) %>% dplyr::summarise(x = median(UMAP.1), y = median(UMAP.2))
+                cell_loc <- df %>% dplyr::group_by(!!sym(text_by)) %>% dplyr::summarise(x = median(TSNE.1), y = median(TSNE.2))
 
                 p <- p +
                     geom_text_repel(data = cell_loc, aes(x, y, label = !!sym(text_by)), size = text_size)

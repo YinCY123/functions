@@ -1,0 +1,1 @@
+      obabel_bin = "/usr/bin/obabel",         # or full path

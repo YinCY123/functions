@@ -65,6 +65,8 @@ netAnalysis_signalingRole_heatmap <- function (object,
     names(color.use) <- colnames(mat)
     col_annotation <- HeatmapAnnotation(df = df, col = list(group = color.use), 
         which = "column", show_legend = FALSE, show_annotation_name = FALSE, 
+        annotation_name_gp = gpar(),
+        gp = gpar(col = NA),
         simple_anno_size = grid::unit(0.2, "cm"))
     ha2 = HeatmapAnnotation(Strength = anno_barplot(colSums(mat.ori), 
         border = FALSE, gp = gpar(fill = color.use, col = color.use)), 

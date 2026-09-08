@@ -149,14 +149,14 @@ markers_macrophage <- list(
     + pDC: SIGLECH, CLEC10A, CLEC10A, CLEC12A, CLEC4C
 
 
-- Platelet: PF4, TAGLN2
+- Platelet: PF4, TAGLN2, Itga2b, Itgb3
 
 
 - Myeloid Cell: FCGR3A, CD14
 
 
 - Granulate: "CCR3", "CD33", "IL5RA"
-    + Neutrophil(中性粒细胞): CD14, ELANE, MME, MPO
+    + Neutrophil(中性粒细胞): CD14, ELANE, MME, MPO, Ly6g, Itgam, Ly6c2
     + Eosinophil(噬酸性粒细胞): CCR1, FCAR, IFNAR1, ITGA4, SIGLEC8
     + Basophil(噬碱性粒细胞): CD9, CD22, CD36, CD40LG, FCGR2B
 
