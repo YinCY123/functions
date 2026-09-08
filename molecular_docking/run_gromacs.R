@@ -65,22 +65,30 @@ run_gromacs_md <- function(receptor_pdb,
           stdout = TRUE,
           stderr = TRUE)
 
-  # Run ACPYPE for GAFF parameterization
+  # Run ACPYPE for GAFF parameterization.
+  # ACPYPE writes its output into the current working directory, so it must run
+  # from prep_dir. Pass only the basename to `-i` (the relative path computed
+  # above no longer resolves after setwd()), and restore the working directory
+  # afterwards so the relative paths used by the rest of the workflow stay valid.
+  old_wd <- getwd()
+  on.exit(setwd(old_wd), add = TRUE)
   setwd(prep_dir)
   system2(acpype_bin,
-          args = c("-i", ligand_mol2,
+          args = c("-i", glue("{ligand_name}.mol2"),
                    "-n", "0",
                    "-o", "gmx",
                    "-b", ligand_name),
           stdout = TRUE,
           stderr = TRUE)
+  setwd(old_wd)
 
   # Move topology files
   acpype_dir <- path(prep_dir, glue("{ligand_name}.acpype"))
   file_copy(path(acpype_dir, glue("{ligand_name}_GMX.gro")),
             path(prep_dir, "ligand.gro"),
             overwrite = TRUE)
-  file_copy(path(acpype_dir, glue("{ligand_name}_GMX.top")),
+  # Copy the moleculetype definition (.itp), not the standalone .top.
+  file_copy(path(acpype_dir, glue("{ligand_name}_GMX.itp")),
             path(topol_dir, "ligand.itp"),
             overwrite = TRUE)
 
@@ -89,11 +97,15 @@ run_gromacs_md <- function(receptor_pdb,
   protein_top <- path(topol_dir, "protein.top")
 
   # Generate protein topology (AMBER99SB-ILDN)
+  # Write the position-restraint file next to the topology (the topology
+  # includes "posre.itp" relative to its own directory).
+  posre_itp <- path(topol_dir, "posre.itp")
   system2(gromacs_bin,
           args = c("pdb2gmx",
                    "-f", receptor_pdb,
                    "-o", protein_gro,
                    "-p", protein_top,
+                   "-i", posre_itp,
                    "-ignh",
                    "-ff", "amber99sb-ildn",
                    "-water", "tip3p"),
@@ -306,19 +318,47 @@ combine_structures <- function(protein_gro, ligand_gro, output_gro) {
 
 #' Create system topology file
 create_system_topology <- function(topol_dir, protein_top) {
-  # Read protein topology to extract molecule name
+  # pdb2gmx writes a standalone topology (protein.top) that already contains the
+  # forcefield include, the protein moleculetype, water/ion includes and its own
+  # [ system ]/[ molecules ] sections. Reuse the protein body and only replace
+  # the trailing [ system ]/[ molecules ] sections with the merged complex.
   protein_lines <- readLines(protein_top)
-  mol_line <- grep("^Protein", protein_lines, value = TRUE)[1]
+
+  system_idx <- grep("^\\[ system \\]", protein_lines)[1]
+  if (is.na(system_idx)) {
+    stop("Could not find [ system ] section in protein topology: ", protein_top)
+  }
+  protein_body <- protein_lines[seq_len(system_idx - 1)]
+
+  # Keep the protein molecule listing (handles single- or multi-chain proteins).
+  mol_sec <- grep("^\\[ molecules \\]", protein_lines)[1]
+  if (is.na(mol_sec)) {
+    stop("Could not find [ molecules ] section in protein topology: ", protein_top)
+  }
+  mol_entries <- protein_lines[(mol_sec + 1):length(protein_lines)]
+  mol_entries <- mol_entries[!grepl("^\\s*;", mol_entries)]
+  mol_entries <- trimws(mol_entries[nzchar(trimws(mol_entries))])
+
+  # Insert the ligand moleculetype include right after the forcefield include.
+  ff_idx <- grep('^#include "amber99sb-ildn.ff/forcefield.itp"', protein_body)[1]
+  if (is.na(ff_idx)) {
+    stop("Could not find forcefield include in protein topology: ", protein_top)
+  }
+  protein_body <- append(protein_body,
+                         c("#include \"ligand.itp\"", ""),
+                         after = ff_idx)
+
+  # Read the ligand moleculetype name actually written by ACPYPE.
+  ligand_itp_lines <- readLines(path(topol_dir, "ligand.itp"))
+  lmt <- grep("^\\[ moleculetype \\]", ligand_itp_lines)[1]
+  if (is.na(lmt)) {
+    stop("Could not find [ moleculetype ] section in ligand.itp")
+  }
+  ligand_moltype <- strsplit(trimws(ligand_itp_lines[lmt + 2]), "\\s+")[[1]][1]
 
   topol_content <- c(
     "; System topology file",
-    "#include \"amber99sb-ildn.ff/forcefield.itp\"",
-    "",
-    "; Include ligand parameters",
-    "#include \"ligand.itp\"",
-    "",
-    "; Include protein topology",
-    protein_lines,
+    protein_body,
     "",
     "[ system ]",
     "; Name",
@@ -326,8 +366,8 @@ create_system_topology <- function(topol_dir, protein_top) {
     "",
     "[ molecules ]",
     "; Compound        #mols",
-    "Protein_chain_A     1",
-    "LIG                 1"
+    mol_entries,
+    paste0(ligand_moltype, "     1")
   )
 
   writeLines(topol_content, path(topol_dir, "topol.top"))
@@ -394,7 +434,7 @@ write_nvt_mdp <- function(output_file, temperature) {
     "pme_order   = 4",
     "fourierspacing = 0.16",
     "tcoupl      = V-rescale",
-    "tc-grps     = Protein_LIG Water_and_ions",
+    "tc-grps     = Protein non-Protein",
     glue("tau_t       = 0.1   0.1"),
     glue("ref_t       = {temperature}   {temperature}"),
     "pcoupl      = no",
@@ -430,7 +470,7 @@ write_npt_mdp <- function(output_file, temperature, pressure) {
     "pme_order   = 4",
     "fourierspacing = 0.16",
     "tcoupl      = V-rescale",
-    "tc-grps     = Protein_LIG Water_and_ions",
+    "tc-grps     = Protein non-Protein",
     glue("tau_t       = 0.1   0.1"),
     glue("ref_t       = {temperature}   {temperature}"),
     "pcoupl      = Parrinello-Rahman",
@@ -470,7 +510,7 @@ write_production_mdp <- function(output_file, nsteps, temperature, pressure) {
     "pme_order   = 4",
     "fourierspacing = 0.16",
     "tcoupl      = V-rescale",
-    "tc-grps     = Protein_LIG Water_and_ions",
+    "tc-grps     = Protein non-Protein",
     glue("tau_t       = 0.1   0.1"),
     glue("ref_t       = {temperature}   {temperature}"),
     "pcoupl      = Parrinello-Rahman",
