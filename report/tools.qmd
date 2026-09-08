@@ -6,18 +6,24 @@ editor: source
 ---
 
 ## fastq
+
+- fastp
+
 - Cutadapt
     + adapter remove  
 
 - fastqc
     + quality control
 
+-deeptools
+    + fastq quality control
+
 ## microarray and bulk RNAseq
 - STAR (linux)
     + sequence alignment for both bulk and single cell sequencing data
 
 - Rsubread (R, linux)
-    + sequence alignment(both for short and long read) 
+    + sequence alignment(both for short and long read) fro RNA and DNA sequencing data
     + feature count generation
 
 - CIBERSORT
@@ -26,11 +32,20 @@ editor: source
 - tidepy (python, linux)
     - a tools to predict immune therapy response
 
+
 - maftools
     + tumor mutation analysis
 
 - sva
     + remove batch effect
+
+- DaPars2
+    + alternative polyadenylation analysis
+
+- rMATS
+    + alternative splicing analysis
+
+
 
 ## Single Cell
 - clustermole
@@ -41,18 +56,26 @@ editor: source
 - STAR (linux)
     + alignment for bulk RNAseq and single cell RNAseq
 
-- zUMIs (linux)
-    + single cell alignment tools, count for both intro and exson UMI counts
-
-- scMetabolism (R)
-    + 代谢通路活性分析
-    + like ssGSEA enrichment analysis
-
 - monocle, Slingshot (R)
     + 拟时序分析
 
+- compass
+    - metabolic analysis from single cell RNAseq data
+
+- scFEA
+    - metabolic flux estimation from single cell RNAseq data
+
 - cytoTRACE2
     + a computational method for predicting cellular potency categories and absolute developmental potential from single-cell RNA-sequencing data.
+
+- velocyto
+    + RNA velocity analysis
+
+- SoloTE
+    + transposable element analysis for single cell RNAseq data
+
+- scAllele
+    + single cell RNAseq variant calling
 
 - batchelor
     + remove batch effect for single cell
@@ -67,7 +90,6 @@ editor: source
 - CellChat (R), CellPhoneDB (python)
     + cell-cell communication analysis
 
-
 - Scupa
     + immune polarization, immune dictionary
 
@@ -81,6 +103,25 @@ editor: source
 - ImmuCellAI
     +  is a tool to estimate the abundance of 24 immune cells from gene expression dataset including RNA-Seq and microarray data, in which the 24 immune cells are comprised of 18 T-cell subtypes and 6 other immune cells: B cell, NK cell, Monocyte cell, Macrophage cell, Neutrophil cell and DC cell. 
 
+### ChIP-seq
+- MACS (linux)
+- normR (R)
+    + normalization and peak calling
+
+
+### TCR and BRR
+- BraCeR
+    + reconstruct B-cell receptor sequences and infer clonality from single-cell RNA-seq data
+
+- mixCR
+    + identify and characterize immune repertoires from single-cell RNA-seq data
+
+- TRUST4
+    + reconstruct T-cell receptor sequences and infer clonality from single-cell RNA-seq data
+
+- scRepertoire
+    + analyze immune repertoires from single-cell RNA-seq data
+
 ## single cell CRISPR
 - sceptre
   + 这是一个专为单细胞CRISPR筛选设计的R包，强调统计严谨性和大规模可扩展性。它支持磁盘后端数据结构，适用于内存受限的环境，并可与Nextflow集成进行大规模并行计算。
@@ -89,7 +130,6 @@ editor: source
   
 - MAGeCKFlute
   + 由哈佛刘小乐团队开发，主要用于CRISPR筛选数据的下游功能分析。它支持快速模式和逐步分析模式，功能包括必需基因识别、通路富集分析、蛋白复合物分析以及多种可视化方式。虽然最初用于bulk CRISPR screen，但也可用于scCRISPR的结果整合分析。
-
 
 
 ## Epigenomics
@@ -116,14 +156,11 @@ editor: source
 - `MoleculeExperiment`
     + MoleculeExperiment (ME) (Peters Couto et al. 2023) is designed to imaging-based spatial transcriptomics data. For each sample, ME stores a list of molecules (e.g., transcript identities and coordinates), and boundaries (e.g., cell identities and polygon coordinates). The latter can, in principle, contain alternative segmentations that may stem from, e.g., cell membrane, body, or nucleus stainings. In this way, different count matrices may be obtained by allocating molecules to a given set of boundaries. Analyses at the aggregated cell level may, in turn, be carried out using an ME-derived SPE (the ME package provides a wrapper for this).
 
-
 - `Giotto`
     + Giotto (Chen et al. 2023) (or Giotto Suite) provides tools to process, analyze and visualize spatial multi-omics data at multiple scales and resolutions. The package supports the analysis of an extensive set of sequencing and imaging-based platforms with either transcriptomics and proteomics modailities such as Xenium, VisiumHD and CODEX (Akoya). Giotto provides utilities to manipulate spatial objects and images, detect spatial patterns and spatially aware clusters, and support database-based backed data using dbverse for scalability.
 
-
 - `VoltRon`
     + VoltRon package incorporates a framework that allows spatially aware alignment between datasets with observations that span across regions of interests (ROIs) and image tiles in addition to cells, spots and molecules. Shiny applications are provided to conduct both automated and manual spatial alignment across adjacent tissue sections where users can interactively manage images and choose landmarks points for co-registeration. VoltRon is also an end-to-end spatial omic analysis package, and support ondisk representations of spatially resolved datasets using .zarr and .h5 backed DelayedArray objects.
-
 
 - `SpatialData`
     + The SpatialData (Marconato et al. 2025) framework (Figure 4.2) offers a suit of modules for loading, handling, as well as (static and interactive) visualization of divers spatial omics data (spanning imaging- and sequencing based data and different modalities). In essence, the container relies on 5 types of elements (images, labels, shapes, points, tables), which are represented on-disk using standardizes, OME-NGFF compliant file formats (.zarr for images, labels, and tables; .parquet for shapes and polygons), enabling unified and memory-efficient data representation and handling.
@@ -201,6 +238,10 @@ TransDecoder identifies likely coding sequences based on the following criteria:
     + a PSSM is built/trained/used to refine the start codon prediction.
     + optional the putative peptide has a match to a Pfam domain above the noise cutoff score.
  
+
+# 三代测序
+- ISOseq3
+    + PacBio Iso-Seq data analysis
 
 # Other tools
 - scfetch
