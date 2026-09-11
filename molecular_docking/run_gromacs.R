@@ -1,3 +1,4 @@
+Sys.setenv(PATH = paste("/usr/local/gromacs/bin", Sys.getenv("PATH"), sep = ":"))
 library(magrittr)
 library(fs)
 library(glue)
@@ -579,8 +580,13 @@ analyze_md <- function(md_dir, gromacs_bin = "gmx") {
   # Hydrogen bonds
   message("Analyzing hydrogen bonds...")
   hbond_xvg <- path(md_dir, "hbond.xvg")
+  # Use the legacy hbond tool. The new `gmx hbond` (GROMACS 2024+) determines
+  # donors/acceptors by ELEMENT, but ACPYPE's GAFF ligand atom types (e.g.
+  # "os", "oh", "c3") are not mapped to elements by GROMACS, so the ligand ends
+  # up with 0 donors and 0 acceptors and hbond aborts. hbond-legacy uses
+  # atom-name/atom-type-based detection, which works for GAFF ligands.
   system2(gromacs_bin,
-          args = c("hbond",
+          args = c("hbond-legacy",
                    "-s", md_tpr,
                    "-f", md_xtc,
                    "-num", hbond_xvg),
