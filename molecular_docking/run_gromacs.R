@@ -244,7 +244,7 @@ run_gromacs_md <- function(receptor_pdb,
 
   message(glue("=== Step 11: Production MD ({md_length_ns} ns) ==="))
   md_mdp <- path(prod_dir, "md.mdp")
-  nsteps <- md_length_ns * 500000  # 2 fs timestep
+  nsteps <- as.integer(round(md_length_ns * 500000))  # 2 fs timestep; keep integer to avoid "5e+06" scientific notation in the .mdp
   write_production_mdp(md_mdp, nsteps, temperature, pressure)
 
   md_tpr <- path(prod_dir, "md.tpr")
@@ -329,6 +329,17 @@ create_system_topology <- function(topol_dir, protein_top) {
     stop("Could not find [ system ] section in protein topology: ", protein_top)
   }
   protein_body <- protein_lines[seq_len(system_idx - 1)]
+
+  # pdb2gmx writes the position-restraint include path exactly as passed to
+  # `-i` (here a workspace-relative path like ./gromacs_outs/topol/posre.itp).
+  # GROMACS resolves `#include` relative to the directory of the topology file
+  # itself (topol_dir), so a bare `posre.itp` is the correct reference.
+  # Normalize it so the `-DPOSRES` equilibration stages can find the file.
+  protein_body <- gsub(
+    '^#include[[:space:]]+"[^"]*posre\\.itp"',
+    '#include "posre.itp"',
+    protein_body
+  )
 
   # Keep the protein molecule listing (handles single- or multi-chain proteins).
   mol_sec <- grep("^\\[ molecules \\]", protein_lines)[1]
