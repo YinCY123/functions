@@ -9,8 +9,8 @@ perform_WGCNA <- function(mtx,
     minModuleSize = 50,
     TOM_size = 500,
     dir = NULL, 
-    ncores = 12,
-    ...){
+    ncores = 20,
+    ...){ # passed to blockwiseModules function
     
     # loading required packages
     require(magrittr)
@@ -41,12 +41,15 @@ perform_WGCNA <- function(mtx,
         table(ids)
         mtx <- mtx[ids, ]
     }
-    message("after filtering...")
+    nf <- nrow(mtx)
+    # message("after filtering...")
+    glue("after filtering there {nf} features retained...")
 
     # transpose, column sample, row feature
     mtx <- mtx %>% t %>% as.data.frame()
 
     # missing value detection
+    glue("missing value detection...")
     gsg <- goodSamplesGenes(mtx, verbose = 3)
     if(!gsg$allOK){
         if(sum(gsg$goodGenes) > 0){
@@ -65,7 +68,8 @@ perform_WGCNA <- function(mtx,
     nSamples <- mtx %>% nrow
 
     # sample clustering
-    message("sample clustering...")
+    # message("sample clustering...")
+    glue("sample clustering...")
     sampleTree <- hclust(dist(mtx), method = "average")
     
     file <- paste0(dir, "sample_tree.pdf")
@@ -77,7 +81,8 @@ perform_WGCNA <- function(mtx,
     dev.off()
 
     # pick softthreshold
-    message("pick soft threshold...")
+    # message("pick soft threshold...")
+    glue("pick soft threshold...")
     sft <- pickSoftThreshold(data = mtx, 
         dataIsExpr = TRUE, 
         RsquaredCut = 0.85, 
@@ -129,7 +134,8 @@ perform_WGCNA <- function(mtx,
     message(paste0("The power is: ", power))
 
     # build network
-    message("building network...")
+    # message("building network...")
+    glue("building network...")
     cor <- WGCNA::cor
     file <- paste0(dir, "WGCNA_TOM")
     net <- blockwiseModules(datExpr = mtx, 
@@ -146,15 +152,18 @@ perform_WGCNA <- function(mtx,
         maxPOutliers = maxPOutliers, 
         loadTOM = FALSE, 
         saveTOMFileBase = "WGCNA_TOM", 
-        verbose = 3)
+        verbose = 3, 
+        ...)
     
     # save the object
     message("save network object...")
     file <- paste0(dir, "net.qs2")
     qs_save(net, file = file)
 
-    message("number of modules and size: ")
-    print(net$colors %>% table)
+    # message("number of modules and size: ")
+    # print(net$colors %>% table)
+    ns <- table(net$colors)
+    glue("number of modules and size: {ns}")
 
     # convert label to color
     moduleLables <- net$colors
@@ -247,5 +256,5 @@ perform_WGCNA <- function(mtx,
             xLabelsAdj = 0.5,
             main = "Module Trait Relationships")
     dev.off()
-    message("all analysis is done...")
+    glue("all analysis is done...")
 }

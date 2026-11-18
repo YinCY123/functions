@@ -5,14 +5,15 @@ library(gluedocking)
 # my ubuntu
 prepare_for_gluedocking(
   python_path = "/usr/bin/python",
-  prepare_receptor_script = "/home/yincy/disk14/git/functions/molecular_docking/prepare_receptor4.py",
-  prepare_ligand_script = "/home/yincy/disk14/git/functions/molecular_docking/prepare_ligand4.py",
-  prepare_split_alt_script = "/home/yincy/disk14/git/functions/molecular_docking/prepare_pdb_split_alt_confs.py",
+  prepare_receptor_script = "/home/yincy/git/functions/molecular_docking/prepare_receptor4.py",
+  prepare_ligand_script = "/home/yincy/git/functions/molecular_docking/prepare_ligand4.py",
+  prepare_split_alt_script = "/home/yincy/git/functions/molecular_docking/prepare_pdb_split_alt_confs.py",
   obabel_path = "/usr/bin/obabel",
   vina_path = "/usr/bin/vina"
 )
 
-pdb_ids <- c("1iep", "4hg7")
+pdb_ids <- c("Stat3" = "3cwg", 
+  "" = "4hg7")
 
 cids <- c("2244", "5090")
 
