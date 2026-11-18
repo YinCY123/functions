@@ -89,7 +89,8 @@ go_enrich_bar <- function(obj,
             panel.background = element_blank(),
             axis.line = element_blank(), 
             panel.border = element_rect(fill = NA, linewidth = 1), 
-            panel.grid.major = element_line(linetype = "longdash", linewidth = 0.1, color = "grey")) +
+            panel.grid.major = element_line(linetype = "longdash", linewidth = 0.1, color = "grey"), 
+            ...) +
         scale_fill_gradient(name = fill_lab, low = low_color, high = high_color)
     
     if(ont == "ALL"){

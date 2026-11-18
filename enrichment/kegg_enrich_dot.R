@@ -45,7 +45,7 @@ kegg_enrich_dot <- function(obj,
                 panel.border = element_rect(fill = NA, linewidth = 0.6, color = "black"), 
                 panel.grid.major = element_line(linetype = 2, linewidth = 0.1, color = "grey"), 
                 axis.text = element_text(size = 10), 
-                axis.title = element_text(size = 12, face = "bold")) +
+                axis.title = element_text(size = 12, face = "bold"), ...) +
             ggtitle(label = title)
 
         if(is.null(file)){
