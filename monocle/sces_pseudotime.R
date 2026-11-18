@@ -59,8 +59,8 @@ sces_pseudotime <- function(sces,
         
         # estimate size factors and dispersions
         message("estimating size factors and dispersions...")
-        cds <- monocle::estimateSizeFactors(cds)
-        cds <- monocle::estimateDispersions(cds)
+        cds <- estimateSizeFactors(cds)
+        cds <- estimateDispersions(cds)
         
         # filtering low-expressed genes
         message("filtering out low-expressed genes...")
