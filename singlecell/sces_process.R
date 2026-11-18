@@ -4,7 +4,7 @@ sces_process <- function(sces,
                          qc_prefix = NULL, 
                          nrow_facets = 3,
                          test_empty = FALSE, 
-                         lower = 500, 
+                         lower = 100, 
                          add_db = TRUE,
                          n_batch_dim = 50, 
                          mito_qc = TRUE, 
@@ -30,7 +30,14 @@ sces_process <- function(sces,
   if (!sample %in% colnames(colData(sces))) {
     stop("Sample column not found in colData")
   }
-  
+
+  for (flag in c("cell_qc", "mito_qc", "feature_qc")) {
+    value <- get(flag)
+    if (!is.logical(value) || length(value) != 1L || is.na(value)) {
+      stop("`", flag, "` must be TRUE or FALSE")
+    }
+  }
+
   # Load packages using requireNamespace instead of require
   suppressPackageStartupMessages(library("magrittr"))
   suppressPackageStartupMessages(library("scran"))
@@ -54,17 +61,14 @@ sces_process <- function(sces,
   # create paralell object
   # bp_param <- BiocParallel::MulticoreParam(workers = ncores, progressbar = TRUE)
   bp_param <- BiocParallel::SnowParam(workers = ncores, progressbar = TRUE)
-
-  # safe vars used for QC plotting (defined regardless of cell_qc)
-  vars <- if (mito_qc) c("sum", "detected", "subsets_mito_percent") else c("sum", "detected")
+  qc_dir <- if (is.null(qc_dir)) getwd() else qc_dir
+  qc_dir <- if (grepl("/$", qc_dir)) qc_dir else paste0(qc_dir, "/")
 
   # remove empty drops
   if(test_empty){
     message("remove empty drops...")
     set.seed(seed)
     emp <- emptyDrops(m = counts(sces), lower = lower, BPPARAM = bp_param)
-    qc_dir <- ifelse(is.null(qc_dir), getwd(), qc_dir)
-    qc_dir <- ifelse(grepl("/$", qc_dir), qc_dir, paste0(qc_dir, "/"))
     qs_save(emp, paste0(qc_dir, "empty_drops.qs2"))
     
     is_cell <- which(emp$FDR < 0.001)
@@ -73,22 +77,24 @@ sces_process <- function(sces,
     rm(emp); gc()
   }
 
-  # QC
-    if (cell_qc) {
-      message("Performing Cell QC...")
-      is_mito <- grepl("^mt-", rownames(sces), ignore.case = TRUE)
-      sces <- addPerCellQCMetrics(
-        sces,
-        subsets = list(mito = is_mito),
-        BPPARAM = bp_param
-      )
+  # Cell and mitochondrial QC
+    if (cell_qc || mito_qc) {
+      qc_vars <- c(if (cell_qc) c("sum", "detected"),
+                   if (mito_qc) "subsets_mito_percent")
+      if (mito_qc) {
+        is_mito <- grepl("^mt-", rownames(sces), ignore.case = TRUE)
+        sces <- addPerCellQCMetrics(
+          sces,
+          subsets = list(mito = is_mito),
+          BPPARAM = bp_param
+        )
+      } else {
+        sces <- addPerCellQCMetrics(sces, BPPARAM = bp_param)
+      }
 
-      qc_dir <- ifelse(is.null(qc_dir), getwd(), qc_dir)
-      qc_dir <- ifelse(grepl("/$", qc_dir), qc_dir, paste0(qc_dir, "/"))
-
-      # before qc (vars defined earlier)
+      # before qc
       df <- makePerCellDF(sces, use.coldata = TRUE, use.dimred = F) %>% 
-        tidyr::pivot_longer(cols = dplyr::any_of(vars), 
+        tidyr::pivot_longer(cols = dplyr::any_of(qc_vars), 
                             names_to = "vv", 
                             values_to = "value")
       file <- paste0(qc_dir, "qc_df.qs2")
@@ -112,39 +118,30 @@ sces_process <- function(sces,
              width = length(unique(colData(sces)[[sample]])) * 3, 
              height = 8, scale = 0.8, limitsize = FALSE)
 
-      # Vectorized QC operations
-      qc <- tryCatch({
-        qc_metrics <- list(
-          sum = sces$sum,
-          detected = sces$detected
+      qc_metrics <- list()
+      if (cell_qc) {
+        message("Performing Cell QC...")
+        qc_metrics$sum <- sces$sum
+        qc_metrics$detected <- sces$detected
+      }
+      if (mito_qc) {
+        message("Performing Mitochondrial QC...")
+        qc_metrics$mito <- sces$subsets_mito_percent
+      }
+      qc_results <- lapply(names(qc_metrics), function(metric_name) {
+        isOutlier(
+          metric = qc_metrics[[metric_name]],
+          type = if (metric_name == "mito") "higher" else "lower",
+          log = log,
+          nmads = nmads,
+          batch = sces[[sample]]
         )
-        if (mito_qc) {
-          qc_metrics$mito <- sces$subsets_mito_percent
-        }
-
-        type <- if (mito_qc) c("lower", "lower", "higher") else c("lower", "lower")
-        logs <- if (log) {
-          if (mito_qc) c(TRUE, TRUE, TRUE) else c(TRUE, TRUE)
-        } else {
-          if (mito_qc) c(FALSE, FALSE, FALSE) else c(FALSE, FALSE)
-        }
-        qc_results <- mapply(FUN = isOutlier, 
-          metric = qc_metrics, 
-          type = type, 
-          log = logs, 
-          MoreArgs = list(nmads = nmads, batch = sces[[sample]]))
-        
-        qc <- rowSums(qc_results, na.rm = TRUE) > 0
-        qc[is.na(qc)] <- FALSE  # logical subscript must not contain NA
-        qc
-
-      }, error = function(e) {
-        warning("QC calculation failed: ", e$message)
-        rep(FALSE, ncol(sces))
       })
-      
+      qc <- Reduce(`|`, qc_results)
+      qc[is.na(qc)] <- FALSE
+
       n_remove <- sum(qc, na.rm = TRUE)
-      message("Number of cells removed after cell QC: ", n_remove, ", ", paste0(round(n_remove / ncol(sces), 4) * 100, "%"))
+      message("Number of cells removed after enabled cell QC: ", n_remove, ", ", paste0(round(n_remove / ncol(sces), 4) * 100, "%"))
       sces <- sces[, !qc]
 
     rm(qc); gc()
@@ -161,42 +158,92 @@ sces_process <- function(sces,
     }
 
     # after qc
-    # is_mito <- grepl("^mt-", rownames(sces), ignore.case = TRUE)
-    # sces <- addPerCellQCMetrics(
-    #   sces,
-    #   subsets = list(mito = is_mito),
-    #   BPPARAM = bp_param
-    # )
-    df <- makePerCellDF(sces, use.coldata = TRUE, use.dimred = FALSE) %>% 
-      tidyr::pivot_longer(cols = dplyr::any_of(vars), 
-                names_to = "vv", 
-                values_to = "value")
+    if (cell_qc || mito_qc) {
+      if (mito_qc) {
+        is_mito <- grepl("^mt-", rownames(sces), ignore.case = TRUE)
+        sces <- addPerCellQCMetrics(
+          sces,
+          subsets = list(mito = is_mito),
+          BPPARAM = bp_param
+        )
+      } else {
+        sces <- addPerCellQCMetrics(sces, BPPARAM = bp_param)
+      }
+      df <- makePerCellDF(sces, use.coldata = TRUE, use.dimred = FALSE) %>% 
+        tidyr::pivot_longer(cols = dplyr::any_of(qc_vars), 
+                  names_to = "vv", 
+                  values_to = "value")
 
-    p <- df %>% 
-        ggplot2::ggplot(ggplot2::aes(x = .data[[sample]], y = .data[["value"]])) + 
-        geom_violin(mapping = ggplot2::aes(fill = .data[[sample]]), scale = "width", width = 0.8) + 
-        geom_jitter(width = 0.4, size = 0.5) + 
-        facet_wrap(vars(vv), nrow = nrow_facets, scale = "free") + 
-        scale_x_discrete(name = NULL) + 
-        scale_y_continuous(name = NULL) + 
-        theme(legend.position = "none", 
-          panel.background = element_blank(), 
-          panel.border = element_rect(fill = NA), 
-          strip.background = element_blank(), 
-          strip.text = element_text(size = 14, face = "bold"), 
-          panel.grid.major = element_line(linetype = 2, color = "grey", linewidth = 0.2), 
-          axis.text = element_text(size = 12, face = "bold"))
+      p <- df %>% 
+          ggplot2::ggplot(ggplot2::aes(x = .data[[sample]], y = .data[["value"]])) + 
+          geom_violin(mapping = ggplot2::aes(fill = .data[[sample]]), scale = "width", width = 0.8) + 
+          geom_jitter(width = 0.4, size = 0.5) + 
+          facet_wrap(vars(vv), nrow = nrow_facets, scale = "free") + 
+          scale_x_discrete(name = NULL) + 
+          scale_y_continuous(name = NULL) + 
+          theme(legend.position = "none", 
+            panel.background = element_blank(), 
+            panel.border = element_rect(fill = NA), 
+            strip.background = element_blank(), 
+            strip.text = element_text(size = 14, face = "bold"), 
+            panel.grid.major = element_line(linetype = 2, color = "grey", linewidth = 0.2), 
+            axis.text = element_text(size = 12, face = "bold"))
 
-    file <- ifelse(is.null(qc_prefix), paste0(qc_dir, "after_qc.pdf"), paste0(qc_dir, qc_prefix, "_after_qc", ".pdf"))
-    ggsave(plot = p, file = file, 
-             width = length(unique(colData(sces)[[sample]])) * 3, 
-             height = 8, scale = 0.8, limitsize = FALSE)
-    rm(df, p); gc()
+      file <- ifelse(is.null(qc_prefix), paste0(qc_dir, "after_qc.pdf"), paste0(qc_dir, qc_prefix, "_after_qc", ".pdf"))
+      ggsave(plot = p, file = file, 
+               width = length(unique(colData(sces)[[sample]])) * 3, 
+               height = 8, scale = 0.8, limitsize = FALSE)
+      rm(df, p); gc()
+    }
 
     # doublet detection
     message("perform doublet detection...")
     if(add_db){
-      sces <- scDblFinder(sce = sces, samples = sample, BPPARAM = bp_param)
+      sample_ids <- sces[[sample]]
+      sample_sizes <- table(sample_ids)
+      min_cells_for_doublet <- 10L
+      eligible_samples <- names(sample_sizes)[sample_sizes >= min_cells_for_doublet]
+      eligible_cells <- !is.na(sample_ids) & sample_ids %in% eligible_samples
+      skipped_samples <- names(sample_sizes)[sample_sizes < min_cells_for_doublet]
+
+      if(length(skipped_samples)){
+        skipped_counts <- paste0(
+          skipped_samples, " (", sample_sizes[skipped_samples], " cells)"
+        )
+        message(
+          "Skipping doublet detection for sample(s) with fewer than ",
+          min_cells_for_doublet, " cells; their doublet results will be NA: ",
+          paste(skipped_counts, collapse = ", ")
+        )
+      }
+
+      existing_doublet_cols <- grep(
+        "^scDblFinder\\.", colnames(colData(sces)), value = TRUE
+      )
+      for (column in existing_doublet_cols) {
+        values <- sces[[column]]
+        values[] <- NA
+        sces[[column]] <- values
+      }
+
+      if(any(eligible_cells)){
+        doublet_sces <- scDblFinder(
+          sce = sces[, eligible_cells],
+          samples = sample,
+          BPPARAM = bp_param
+        )
+        doublet_cols <- grep(
+          "^scDblFinder\\.", colnames(colData(doublet_sces)), value = TRUE
+        )
+        for (column in doublet_cols) {
+          values <- doublet_sces[[column]][rep(NA_integer_, ncol(sces))]
+          values[eligible_cells] <- doublet_sces[[column]]
+          sces[[column]] <- values
+        }
+        rm(doublet_sces); gc()
+      } else {
+        message("Skipping doublet detection: no sample has enough retained cells.")
+      }
     }
 
     # normalization
@@ -257,12 +304,8 @@ sces_process <- function(sces,
     # dimensional reduction
     message("dimensional reduction...")
     set.seed(101)
-    sces <- runTSNE(sces, 
+    sces <- runUMAP(x = sces, 
         dimred = "corrected", 
-        preplexity = tsne_preplexity,
-        BPPARAM = bp_param, 
-        num_threads = ncores) %>% 
-      runUMAP(dimred = "corrected", 
         BPPARAM = bp_param, 
         n_threads = ncores, 
         min_dist = umap_min_dist, 
@@ -280,7 +323,7 @@ sces_process <- function(sces,
     message("Performing clustering...")
     for (i in nn) {
       message(sprintf("Processing nn = %d", i))
-      colData(sces)[[paste0("tsne_nn_", i)]] <- cluster_parallel("TSNE", i)
+      # colData(sces)[[paste0("tsne_nn_", i)]] <- cluster_parallel("TSNE", i)
       colData(sces)[[paste0("umap_nn_", i)]] <- cluster_parallel("UMAP", i)
       # colData(sces)[[paste0("k_", i)]] <- cluster_parallel("corrected", i)
     }

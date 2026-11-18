@@ -4,6 +4,7 @@ plotDimred <- function(sces,
     group_by = "celltype",
     arrow_width = 0.5,
     text_by = "celltype",
+    brewer = "Homer2",
     text_size = 2.5, 
     max_overlaps = 20,
     label_size = 2.5,
@@ -44,7 +45,7 @@ plotDimred <- function(sces,
         #     "#035830", "#148843", "#3bab5a", "#76c277", "#a2d59b")
         
         if(is.null(colors)){
-          colors <- met.brewer(name = "Homer2", n = length(unique(sces[[group_by]])))
+          colors <- met.brewer(name = brewer, n = length(unique(sces[[group_by]])))
         }
 
         # create cell and text location data
@@ -92,12 +93,9 @@ plotDimred <- function(sces,
             }
 
             if(!is.null(text_by)){
-                cell_loc <- df %>% dplyr::group_by(!!sym(text_by)) %>% dplyr::summarise(x = median(UMAP.1), y = median(UMAP.2))
-
                 p <- p +
                     geom_text_repel(data = cell_loc, aes(x, y, label = !!sym(text_by)), size = text_size)
             }
-                
         }else if(str_to_upper(dimred) == "TSNE"){
             cell_loc <- df %>% 
                 dplyr::group_by(!!sym(group_by)) %>% 
