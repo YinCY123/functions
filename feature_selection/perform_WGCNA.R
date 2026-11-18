@@ -15,7 +15,7 @@ perform_WGCNA <- function(mtx,
     # loading required packages
     require(magrittr)
     require(WGCNA)
-    require(qs)
+    require(qs2)
 
     # enable multi threads 
     enableWGCNAThreads(nThreads = ncores)
@@ -86,8 +86,8 @@ perform_WGCNA <- function(mtx,
         networkType = type)
 
     # save object
-    file <- paste0(dir, "sft.rds")
-    saveRDS(sft, file = file)
+    file <- paste0(dir, "sft.qs2")
+    qs_save(sft, file = file)
 
     # save figures
     file <- paste0(dir, "picksoftthreshold.pdf")
@@ -150,8 +150,8 @@ perform_WGCNA <- function(mtx,
     
     # save the object
     message("save network object...")
-    file <- paste0(dir, "net.rds")
-    saveRDS(net, file = file)
+    file <- paste0(dir, "net.qs2")
+    qs_save(net, file = file)
 
     message("number of modules and size: ")
     print(net$colors %>% table)
@@ -162,8 +162,8 @@ perform_WGCNA <- function(mtx,
 
     # save module genes
     moduleGenes <- split(names(moduleLables), labels2colors(moduleLables))
-    file = paste0(dir, "module_genes.rds")
-    saveRDS(moduleGenes, file = file)
+    file = paste0(dir, "module_genes.qs2")
+    qs_save(moduleGenes, file = file)
 
     file <- paste0(dir, "dendro_and_color.pdf")
     pdf(file = file, width = 7, height = 7)
@@ -182,7 +182,7 @@ perform_WGCNA <- function(mtx,
     MEs_col <- MEs
     colnames(MEs_col) <- paste0("ME", labels2colors(readr::parse_number(colnames(MEs))))
     MEs_col <- orderMEs(MEs_col)
-    qsave(MEs_col, paste0(dir, "ME_color.qs"))
+    qs_save(MEs_col, paste0(dir, "ME_color.qs2"))
 
     # module cor heatmap
     file = paste0(dir, "module_cor_heatmap.pdf")
@@ -230,7 +230,7 @@ perform_WGCNA <- function(mtx,
         ")")
     dim(textMtx) <- dim(modTraitCor)
     file = paste0(dir, "module_trait_cor_heatmap.pdf")
-    pdf(file, width = 7, height = 7*(nrow(modTraitCor)/25))
+    pdf(file, width = 7, height = 7*(nrow(modTraitCor)/20))
         par(mar = c(2,5,2,1))
         labeledHeatmap(Matrix = modTraitCor,
             xLabels = colnames(trait),
