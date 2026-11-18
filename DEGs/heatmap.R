@@ -1,5 +1,5 @@
 heatmap <- function(x, 
-    scale = TRUE, 
+    scale = "row", 
     colors = NULL,
     ncolors = 100,
     annotation_col = NULL, 
@@ -35,7 +35,7 @@ heatmap <- function(x,
     height = height * expand
 
     # scale
-    scale = ifelse(scale, "row", "none")
+    # scale = ifelse(scale, "row", "none")
     pheatmap(mat = x,
         color = colors,
         scale = scale,
