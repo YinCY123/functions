@@ -249,17 +249,17 @@ run_STARsolo(){
     # fi
 
     # processing each sample
-    local fastq_files=( "$fastqDir"/*_R1.fastq.gz )
+    local fastq_files=( "$fastqDir"/*_1.fastq.gz )
     if [[ ${#fastq_files[@]} -eq 0 ]]; then
-        echo "No FASTQ files matching *_R1.fastq.gz found in $fastqDir"
+        echo "No FASTQ files matching *_1.fastq.gz found in $fastqDir"
         return 1
     fi
 
     for file in "${fastq_files[@]}"; do
         local sampleName
-        sampleName=$(basename "$file" _R1.fastq.gz)
-        local read1="$fastqDir/${sampleName}_R1.fastq.gz"
-        local read2="$fastqDir/${sampleName}_R2.fastq.gz"
+        sampleName=$(basename "$file" _1.fastq.gz)
+        local read1="$fastqDir/${sampleName}_1.fastq.gz"
+        local read2="$fastqDir/${sampleName}_2.fastq.gz"
         local sampleOutputDir="$outputDir/$sampleName"
         local readFilesInParamArr=()
 
