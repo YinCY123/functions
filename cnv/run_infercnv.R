@@ -6,14 +6,7 @@ run_infercnv <- function(sces,
 
     num_cells = 50000, 
 
-    # gene orders
-    gtf = NULL, 
-
-    # biomaRt args
-    species = "human", 
-    bm_dataset = "hsapiens_gene_ensembl", 
-    # host = "https://may2025.archive.ensembl.org", 
-    mirror = "asia", 
+    EnsDb = "EnsDb.Hsapiens.v86",
 
     # infercnv args
     reference_cells = NULL, 
@@ -34,10 +27,7 @@ run_infercnv <- function(sces,
     suppressPackageStartupMessages(library(magrittr))
     suppressPackageStartupMessages(library(rlang))
     suppressPackageStartupMessages(library(SingleCellExperiment))
-    suppressPackageStartupMessages(library(biomaRt))
     suppressPackageStartupMessages(library(qs2))
-    # suppressPackageStartupMessages(library(rtracklayer))
-    suppressPackageStartupMessages(library(stringr))
     suppressPackageStartupMessages(library(infercnv))
 
     # subset SingleCellExperiment
@@ -81,37 +71,38 @@ run_infercnv <- function(sces,
         dplyr::select(!!sym(celltype_col))
 
     # gene order
-    message("Using biomaRt to retrive gene position...")
-    hmart <- useEnsembl("ensembl", 
-        dataset = bm_dataset, 
-        mirror = mirror)
-    # hmart <- useMart(
-    #     biomart = "ENSEMBL_MART_ENSEMBL", 
-    #     dataset = bm_dataset, 
-    #     host = host
-    # )
-
-    # get all symbols
-    if(str_to_lower(species) == "human"){
-        library(org.Hs.eg.db)
-        symbols <- keys(org.Hs.eg.db, keytype = "SYMBOL")
-    }else if(str_to_lower(species) == "mouse"){
-        library(org.Mm.eg.db)
-        symbols <- keys(org.Mm.eg.db, keytype = "SYMBOL")
-    }else{
-        message("The species is not supported...")
+    message("Using EnsDb to retrieve gene positions...")
+    if(length(EnsDb) != 1L || !is.character(EnsDb) || is.na(EnsDb) || !nzchar(EnsDb)){
+        stop("EnsDb must be the name of an installed EnsDb annotation package.", call. = FALSE)
     }
+    if(!requireNamespace("ensembldb", quietly = TRUE)){
+        stop("Package 'ensembldb' is required to retrieve gene coordinates.", call. = FALSE)
+    }
+    if(!requireNamespace(EnsDb, quietly = TRUE)){
+        stop("EnsDb annotation package '", EnsDb, "' is not installed.", call. = FALSE)
+    }
+    ensdb <- getExportedValue(EnsDb, EnsDb)
 
-    gene_order <- getBM(
-        attributes = c("chromosome_name", "start_position", "end_position", "hgnc_symbol"), 
-        filters = "hgnc_symbol", 
-        values = symbols, 
-        mart = hmart
-    )
-
-    gene_order <- gene_order %>% 
-        dplyr::filter(!duplicated(hgnc_symbol)) %>% 
-        tibble::column_to_rownames("hgnc_symbol")
+    gene_order <- ensembldb::genes(ensdb, return.type = "DataFrame") %>%
+        as.data.frame() %>%
+        dplyr::filter(
+            !is.na(gene_name),
+            !is.na(seq_name),
+            !is.na(gene_seq_start),
+            !is.na(gene_seq_end),
+            gene_name %in% rownames(mtx),
+            !duplicated(gene_name)
+        ) %>%
+        dplyr::transmute(
+            chromosome_name = seq_name,
+            start_position = gene_seq_start,
+            end_position = gene_seq_end,
+            symbol = gene_name
+        ) %>%
+        tibble::column_to_rownames("symbol")
+    if(nrow(gene_order) == 0L){
+        stop("No genes in the expression matrix matched the selected EnsDb annotation.", call. = FALSE)
+    }
     qs_save(gene_order, file = paste0(out_dir, "gene_order.qs2"))
     print(head(gene_order))
 

@@ -1,4 +1,6 @@
-bar_plot <- function(x, 
+bar_plot <- function(obj,
+    x = "Z",
+    y = "Gene",
     top_n = 10,
     fill_color = c("steelblue", "tomato"), 
     fill_title = "group",
@@ -6,22 +8,23 @@ bar_plot <- function(x,
 
     # loading required packages
     library(magrittr)
+    library(rlang)
     library(ggplot2)
 
     # selection plot data
     tmp <- rbind(
-        x %>% dplyr::filter(Z > 0) %>% 
-            dplyr::arrange(desc(Z)) %>% 
+        obj %>% dplyr::filter(!!sym(x) > 0) %>% 
+            dplyr::arrange(desc(!!sym(x))) %>% 
             dplyr::slice_head(n = top_n) %>% 
             dplyr::mutate(group = "up"), 
-        x %>% dplyr::filter(Z < 0) %>% 
-            dplyr::arrange(Z) %>% 
+        obj %>% dplyr::filter(!!sym(x) < 0) %>% 
+            dplyr::arrange(!!sym(x)) %>% 
             dplyr::slice_head(n = top_n) %>% 
             dplyr::mutate(group = "down")
     )
 
     # x-axis limit
-    lim <- c(-max(ceiling(abs(tmp$Z))), max(ceiling(abs(tmp$Z))))
+    lim <- c(-max(ceiling(abs(tmp[[x]]))), max(ceiling(abs(tmp[[x]]))))
 
     # x-axis breaks
     if(diff(lim)/5 > 3){
@@ -40,7 +43,7 @@ bar_plot <- function(x,
     
 
     p <- tmp %>% 
-        ggplot(aes(Z, reorder(Gene, Z, decreasing = F))) +
+        ggplot(aes(!!sym(x), reorder(!!sym(y), !!sym(x), decreasing = F))) +
         geom_bar(aes(fill = group), stat = "identity") +
         scale_x_continuous(name = "Z score", limit = lim, breaks = x_breaks) +
         scale_y_discrete(name = NULL) +

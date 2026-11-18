@@ -16,8 +16,6 @@ perform_WGCNA <- function(mtx,
     require(magrittr)
     require(WGCNA)
     require(qs2)
-    require(glue)
-    require(stringr)
 
     # enable multi threads 
     enableWGCNAThreads(nThreads = ncores)
@@ -241,7 +239,7 @@ perform_WGCNA <- function(mtx,
         ")")
     dim(textMtx) <- dim(modTraitCor)
     file = paste0(dir, "module_trait_cor_heatmap.pdf")
-    pdf(file, width = 7, height = 7*(nrow(modTraitCor)/25))
+    pdf(file, width = 7, height = 7*(nrow(modTraitCor)/20))
         par(mar = c(2,5,2,1))
         labeledHeatmap(Matrix = modTraitCor,
             xLabels = colnames(trait),
