@@ -59,7 +59,6 @@ sces_process <- function(sces,
   }
   
   # create paralell object
-  # bp_param <- BiocParallel::MulticoreParam(workers = ncores, progressbar = TRUE)
   bp_param <- BiocParallel::SnowParam(workers = ncores, progressbar = TRUE)
   qc_dir <- if (is.null(qc_dir)) getwd() else qc_dir
   qc_dir <- if (grepl("/$", qc_dir)) qc_dir else paste0(qc_dir, "/")
@@ -248,9 +247,18 @@ sces_process <- function(sces,
 
     # normalization
     message("normalization...")
-    set.seed(101)
+    set.seed(seed)
     qcs <- quickCluster(sces, BPPARAM = bp_param, min.size = 100)
     sces <- computePooledFactors(sces, clusters = qcs, BPPARAM = bp_param, positive = TRUE)
+
+    # check invalid size factors
+    invalids <- sum(is.na(sizeFactors(sces)) | sizeFactors(sces) <= 0)
+    message(paste0("There are ", sum(invalids), " non-positive size factors..."))
+    
+    # remove invalid cells
+    valids <- !is.na(sizeFactors(sces)) & sizeFactors(sces) > 0
+    sces <- sces[, valids]
+
     sces <- logNormCounts(sces, size.factors = sizeFactors(sces), BPPARAM = bp_param)
     rm(qcs); gc()
 
@@ -303,7 +311,7 @@ sces_process <- function(sces,
 
     # dimensional reduction
     message("dimensional reduction...")
-    set.seed(101)
+    set.seed(seed)
     sces <- runUMAP(x = sces, 
         dimred = "corrected", 
         BPPARAM = bp_param, 
