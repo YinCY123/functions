@@ -146,7 +146,7 @@ plotDimred <- function(sces,
                 cell_loc <- df %>% dplyr::group_by(!!sym(text_by)) %>% dplyr::summarise(x = median(TSNE.1), y = median(TSNE.2))
 
                 p <- p +
-                    geom_text_repel(data = cell_loc, aes(x, y, label = !!sym(text_by)), size = text_size)
+                    geom_text_repel(data = cell_loc, aes(x, y, label = !!sym(text_by)), size = text_size. max.overlap = max_overlaps)
             }
         }else{
             message("The dimensions you provide is not supported...")
