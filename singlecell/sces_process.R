@@ -140,7 +140,7 @@ sces_process <- function(sces,
       qc[is.na(qc)] <- FALSE
 
       n_remove <- sum(qc, na.rm = TRUE)
-      message("Number of cells removed after enabled cell QC: ", n_remove, ", ", paste0(round(n_remove / ncol(sces), 4) * 100, "%"))
+      message("Number of cells removed after cell QC: ", n_remove, ", ", paste0(round(n_remove / ncol(sces), 4) * 100, "%"))
       sces <- sces[, !qc]
 
     rm(qc); gc()
@@ -226,10 +226,11 @@ sces_process <- function(sces,
       }
 
       if(any(eligible_cells)){
+        # scDblFinder splits by sample internally; avoid serializing its closure to SnowParam workers.
         doublet_sces <- scDblFinder(
           sce = sces[, eligible_cells],
           samples = sample,
-          BPPARAM = bp_param
+          BPPARAM = BiocParallel::SerialParam()
         )
         doublet_cols <- grep(
           "^scDblFinder\\.", colnames(colData(doublet_sces)), value = TRUE

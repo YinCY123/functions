@@ -50,10 +50,6 @@ plotDimred <- function(sces,
 
         # create cell and text location data
         if(str_to_upper(dimred) == "UMAP"){
-            cell_loc <- df %>% 
-                dplyr::group_by(!!sym(group_by)) %>% 
-                dplyr::summarise(x = median(UMAP.1), y = median(UMAP.2))
-
             # create arrow needs data
             rg1 <- range(df$UMAP.1) %>% diff
             rg2 <- range(df$UMAP.2) %>% diff
@@ -93,6 +89,10 @@ plotDimred <- function(sces,
             }
 
             if(!is.null(text_by)){
+                cell_loc <- df %>% 
+                    dplyr::group_by(!!sym(text_by)) %>% 
+                    dplyr::summarise(x = median(UMAP.1), y = median(UMAP.2))
+
                 p <- p +
                     geom_text_repel(data = cell_loc, aes(x, y, label = !!sym(text_by)), size = text_size)
             }
